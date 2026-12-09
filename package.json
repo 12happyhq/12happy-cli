@@ -1,0 +1,41 @@
+{
+  "name": "12happy",
+  "version": "0.1.0",
+  "description": "Is your site up? Check any URL from 3 locations at once, from the terminal: npx 12happy check example.com",
+  "keywords": [
+    "uptime",
+    "uptime-monitoring",
+    "website-monitoring",
+    "is-it-down",
+    "http-check",
+    "ssl",
+    "cli",
+    "12happy"
+  ],
+  "homepage": "https://www.12hpy.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/12happyhq/12happy-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/12happyhq/12happy-cli/issues"
+  },
+  "license": "MIT",
+  "author": "12happy",
+  "type": "module",
+  "bin": {
+    "12happy": "bin/12happy.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
