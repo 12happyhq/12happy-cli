@@ -1,6 +1,6 @@
 {
   "name": "12happy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Is your site up? Check any URL from 3 locations at once, from the terminal: npx 12happy check example.com",
   "keywords": [
     "uptime",
