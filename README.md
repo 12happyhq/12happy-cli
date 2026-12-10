@@ -2,6 +2,8 @@
 
 Is it down, or is it you? Check any URL from several locations at once, from your terminal:
 
+![npx 12happy check https://www.12hpy.com: up from Amsterdam, New York and Tel Aviv, SSL days left](https://raw.githubusercontent.com/12happyhq/12happy-cli/main/docs/check.png)
+
 ```
 $ npx 12happy check example.com
 example.com  up from all 3 locations
