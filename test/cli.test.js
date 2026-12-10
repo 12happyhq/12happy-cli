@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 
 const BIN = fileURLToPath(new URL('../bin/12happy.js', import.meta.url));
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 const REGIONS_UP = [
   { code: 'ams', label: 'Amsterdam', up: true, status_code: 200, response_time_ms: 182, error: null },
@@ -64,7 +66,7 @@ test('a site up everywhere: one line per location, SSL, exit 0, no offer when pi
   assert.doesNotMatch(r.stdout, /Watch this site/, 'no offer when stdout is not a terminal');
   assert.doesNotMatch(r.stdout, /\u001b\[/, 'no colour when piped');
   assert.deepEqual(JSON.parse(api.seen[0].body), { url: 'example.com' });
-  assert.match(api.seen[0].ua, /^12happy-cli\/0\.1\.0 node\/\d+/);
+  assert.ok(api.seen[0].ua.startsWith(`12happy-cli/${VERSION} node/`), api.seen[0].ua);
   assert.equal(api.seen[1].url, '/v1/checks/preview/pre_abc');
 });
 
@@ -128,7 +130,7 @@ test('no connection to the API: exit 2 with a plain message', async () => {
 test('usage: help, version, unknown command and option, missing URL', async () => {
   assert.equal((await run(['--help'])).code, 0);
   assert.match((await run(['--help'])).stdout, /Usage: 12happy check <url>/);
-  assert.equal((await run(['--version'])).stdout.trim(), '0.1.0');
+  assert.equal((await run(['--version'])).stdout.trim(), VERSION);
   for (const args of [[], ['ping', 'x.com'], ['check'], ['check', 'a.com', '--loud'], ['check', 'a.com', 'b.com']]) {
     const r = await run(args);
     assert.equal(r.code, 2, `${args.join(' ')} → ${r.code}`);
