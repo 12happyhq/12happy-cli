@@ -15,6 +15,8 @@ import { readFileSync } from 'node:fs';
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const API = (process.env.TWELVEHAPPY_API || 'https://be.12hpy.com/v1').replace(/\/$/, '');
 const SIGNUP = process.env.TWELVEHAPPY_SIGNUP_URL || 'https://app.12hpy.com/signup';
+/* The same check in the browser: the website's checker has a pool of its own, so it still runs when the CLI's is used up. */
+const BROWSER_CHECK = process.env.TWELVEHAPPY_BROWSER_CHECK_URL || 'https://www.12hpy.com/tools/website-down-checker';
 const USER_AGENT = `12happy-cli/${VERSION} node/${process.versions.node}`;
 
 /** How long to wait for every location; the API itself gives up on a slow one after about 12 seconds. */
@@ -91,6 +93,16 @@ async function request(method, path, body) {
   return { res, json };
 }
 
+/** The website's checker with the address filled in, tagged as coming from the CLI. */
+export function browserCheckUrl(url) {
+  const link = new URL(BROWSER_CHECK);
+  link.searchParams.set('url', url);
+  link.searchParams.set('utm_source', 'cli');
+  link.searchParams.set('utm_medium', 'terminal');
+  link.searchParams.set('utm_campaign', 'npx-limit');
+  return link.toString();
+}
+
 /** Starts the check and waits for every location (or the API's own deadline). */
 export async function runCheck(url) {
   const start = await request('POST', '/checks/preview', { url });
@@ -102,7 +114,10 @@ export async function runCheck(url) {
   if (start.res.status === 429) {
     const wait = Number(start.res.headers.get('retry-after')) || 60;
     const minutes = Math.max(1, Math.ceil(wait / 60));
-    throw new CliError(`${start.json?.detail ?? 'Too many checks just now.'}`.replace(/\s*Try again in.*$/, '') + ` Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+    let message = `${start.json?.detail ?? 'Too many checks just now.'}`.replace(/\s*Try again in.*$/, '') + ` Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`;
+    // Only when the CLI's shared pool is used up, not the visitor's own 10 in 10 minutes.
+    if (start.json?.limit === 'cli') message += `\nOr check it in your browser now: ${browserCheckUrl(url)}`;
+    throw new CliError(message);
   }
   if (start.res.status !== 202 || !start.json?.id) {
     throw new CliError(`The 12happy API answered ${start.res.status}. Try again in a minute.`);
