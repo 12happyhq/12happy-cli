@@ -109,7 +109,23 @@ test('a rate limit: the wait in minutes, exit 2', async () => {
   await api.close();
 
   assert.equal(r.code, 2);
-  assert.equal(r.stderr.trim(), 'We are running a lot of checks from the CLI just now. Try again in 3 minutes.');
+  const [first, second] = r.stderr.trim().split('\n');
+  assert.equal(first, 'We are running a lot of checks from the CLI just now. Try again in 3 minutes.');
+  // The CLI's pool is used up: the browser checker has its own.
+  assert.match(second, /^Or check it in your browser now: https:\/\/www\.12hpy\.com\/tools\/website-down-checker\?url=example\.com&utm_source=cli&utm_medium=terminal&utm_campaign=npx-limit$/);
+});
+
+test("the visitor's own limit: just the wait, no browser link", async () => {
+  const api = await mockApi(() => ({
+    status: 429,
+    headers: { 'retry-after': '300' },
+    body: { title: 'Too many checks', detail: 'You have run 10 checks in the last 10 minutes. Try again in 5 minutes.', limit: 'visitor' },
+  }));
+  const r = await run(['check', 'example.com'], { TWELVEHAPPY_API: api.url });
+  await api.close();
+
+  assert.equal(r.code, 2);
+  assert.equal(r.stderr.trim(), 'You have run 10 checks in the last 10 minutes. Try again in 5 minutes.');
 });
 
 test('localhost is refused by the API: its reason, exit 2', async () => {
