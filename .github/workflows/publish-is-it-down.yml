@@ -1,0 +1,44 @@
+# Publishes the "is-it-down-check" package (the is-it-down/ folder) to npm when
+# a GitHub release tagged is-it-down-v<version> is published, with npm
+# provenance, through npm trusted publishing (OIDC). No NPM_TOKEN: npm trusts
+# this exact workflow in this exact repository, set once on npmjs.com
+# (package Settings > Trusted publishers > GitHub Actions: owner 12happyhq,
+# repository 12happy-cli, workflow publish-is-it-down.yml).
+#
+# npm only offers trusted publishing on a package that exists, so 0.1.0 was
+# published by hand; every later version goes through here. Publishing is a
+# person's decision: bump "version" in is-it-down/package.json on main, then
+# publish a GitHub release whose tag is is-it-down-v<version>.
+name: Publish is-it-down-check
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  # Mints the OIDC token npm exchanges for a publish token and signs provenance with.
+  id-token: write
+
+jobs:
+  publish:
+    if: startsWith(github.event.release.tag_name, 'is-it-down-v')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: is-it-down
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: npm 11.5.1 or later (trusted publishing needs it)
+        run: |
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm -v)" || npm install -g npm@^11.5.1
+          npm -v
+      - run: npm ci
+      - run: npm test
+      - name: The release tag matches package.json
+        run: test "is-it-down-v$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME}"
+      - run: npm publish --provenance --access public

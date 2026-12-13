@@ -20,3 +20,19 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+
+  is-it-down:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22]
+    defaults:
+      run:
+        working-directory: is-it-down
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
