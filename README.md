@@ -1,5 +1,7 @@
 # 12happy
 
+<a href="https://www.producthunt.com/posts/12happy?utm_source=badge-featured&utm_medium=badge&ref=github-readme" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1359880&theme=light" alt="12happy - Featured on Product Hunt" width="250" height="54" /></a>
+
 Is it down, or is it you? Check any URL from several locations at once, from your terminal:
 
 ![npx 12happy check https://www.12hpy.com: up from Amsterdam, New York and Tel Aviv, SSL days left](https://raw.githubusercontent.com/12happyhq/12happy-cli/main/docs/check.png)
