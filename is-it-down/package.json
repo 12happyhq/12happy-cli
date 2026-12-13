@@ -1,0 +1,54 @@
+{
+  "name": "is-it-down-check",
+  "version": "0.1.0",
+  "description": "Is it down? Check if a website is down for everyone or just you, from 3 locations (New York, Amsterdam, Tel Aviv). Status, response time, SSL days left.",
+  "keywords": [
+    "is-it-down",
+    "is-site-down",
+    "website-down",
+    "site-down",
+    "down-checker",
+    "down-for-everyone",
+    "uptime",
+    "uptime-check",
+    "website-status",
+    "http-status",
+    "status-code",
+    "response-time",
+    "ssl",
+    "ssl-expiry",
+    "cli",
+    "npx",
+    "12happy"
+  ],
+  "homepage": "https://www.12hpy.com/?ref=is-it-down",
+  "bugs": {
+    "url": "https://github.com/12happyhq/12happy-cli/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/12happyhq/12happy-cli.git",
+    "directory": "is-it-down"
+  },
+  "license": "MIT",
+  "author": "12happy",
+  "type": "module",
+  "bin": {
+    "is-it-down": "bin/is-it-down.js"
+  },
+  "files": [
+    "bin",
+    "index.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "12happy": "^0.1.1"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

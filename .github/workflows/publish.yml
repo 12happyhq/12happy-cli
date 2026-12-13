@@ -19,6 +19,8 @@ permissions:
 
 jobs:
   publish:
+    # Releases tagged is-it-down-v* are the is-it-down-check package's (publish-is-it-down.yml).
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
