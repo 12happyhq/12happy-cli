@@ -1,6 +1,6 @@
 {
   "name": "is-it-down-check",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Is it down? Check if a website is down for everyone or just you, from 3 locations (New York, Amsterdam, Tel Aviv). Status, response time, SSL days left.",
   "keywords": [
     "is-it-down",
@@ -46,7 +46,7 @@
     "node": ">=18"
   },
   "dependencies": {
-    "12happy": "^0.1.1"
+    "12happy": "^0.1.2"
   },
   "scripts": {
     "test": "node --test"
