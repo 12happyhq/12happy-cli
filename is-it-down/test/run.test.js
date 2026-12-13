@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { retag } from '../index.js';
 
 const BIN = fileURLToPath(new URL('../bin/is-it-down.js', import.meta.url));
 const OWN = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -109,4 +110,27 @@ test('--version: its own and the 12happy it runs', async () => {
   const r = await run(['--version']);
   assert.equal(r.code, 0);
   assert.match(r.stdout, new RegExp(`^${OWN.version.replace(/\./g, '\\.')} \\(12happy \\d+\\.\\d+\\.\\d+\\)\\n$`));
+});
+
+test('12happy\'s links are retagged utm_source=is-it-down-check; nothing else changes', () => {
+  const offer = 'Watch this site free, checked every 5 minutes, email alerts: https://app.12hpy.com/signup?claim=chk_x&preview=pre_y&utm_source=cli&utm_medium=terminal&utm_campaign=npx-check';
+  assert.equal(retag(offer), 'Watch this site free, checked every 5 minutes, email alerts: https://app.12hpy.com/signup?claim=chk_x&preview=pre_y&utm_source=is-it-down-check&utm_medium=terminal&utm_campaign=npx-check');
+  const limit = 'Too many checks. Try again in 5 minutes.\nOr check it in your browser now: https://www.12hpy.com/tools/website-down-checker?url=example.com&utm_source=cli&utm_medium=terminal&utm_campaign=npx-limit';
+  assert.match(retag(limit), /utm_source=is-it-down-check&utm_medium=terminal&utm_campaign=npx-limit$/);
+  for (const same of ['example.com  up from all 3 locations', 'https://www.12hpy.com/?ref=is-it-down', 'Final URL https://www.example.com/?utm_source=newsletter']) {
+    assert.equal(retag(same), same);
+  }
+});
+
+test('at the CLI pool\'s limit, the browser link 12happy prints is retagged', async () => {
+  const server = createServer((req, res) => {
+    res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '300' });
+    res.end(JSON.stringify({ detail: 'Too many checks from the command line just now.', limit: 'cli' }));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const r = await run(['example.com'], { TWELVEHAPPY_API: `http://127.0.0.1:${server.address().port}/v1` });
+  await new Promise((r2) => server.close(r2));
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /utm_source=is-it-down-check/);
+  assert.doesNotMatch(r.stderr, /utm_source=cli/);
 });

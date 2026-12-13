@@ -5,7 +5,8 @@
  * the same output and the same exit codes, through 12happy's own code (it is
  * a dependency, nothing is copied). 12happy sends the request, with its own
  * User-Agent, so the free checker's limits are the CLI's. All this file adds
- * is its own help and version, and a line saying the check is 12happy's.
+ * is its own help and version, a line saying the check is 12happy's, and
+ * utm_source=is-it-down-check on 12happy's links instead of utm_source=cli.
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -18,6 +19,31 @@ const CHECKER = JSON.parse(readFileSync(require.resolve('12happy/package.json'),
 export const POWERED_BY = 'Powered by 12happy: https://www.12hpy.com/?ref=is-it-down';
 
 const OPTIONS = new Set(['--json', '--no-offer']);
+
+/*
+ * 12happy's links (the sign-up offer, and the browser check at a limit) carry
+ * utm_source=cli. Retag them so sign-ups from this package can be told apart.
+ * Only links that already say utm_source=cli change; if 12happy ever words
+ * them differently, they pass through untouched.
+ */
+export function retag(text) {
+  return text.replace(/https:\/\/[^\s]+/g, (url) => {
+    let link;
+    try {
+      link = new URL(url);
+    } catch {
+      return url;
+    }
+    if (link.searchParams.get('utm_source') !== 'cli') return url;
+    link.searchParams.set('utm_source', 'is-it-down-check');
+    return link.toString();
+  });
+}
+
+/** A stream 12happy can write to (it uses only write and isTTY), with its links retagged. */
+function retagged(stream) {
+  return { isTTY: stream.isTTY, write: (chunk) => stream.write(retag(String(chunk))) };
+}
 
 export const HELP = `Usage: is-it-down <url> [options]
 
@@ -66,7 +92,7 @@ export async function run(argv, { stdout = process.stdout, stderr = process.stde
     return 2;
   }
   const flags = argv.filter((arg) => OPTIONS.has(arg));
-  const code = await main(['check', urls[0], ...flags], { stdout, stderr, env });
+  const code = await main(['check', urls[0], ...flags], { stdout: retagged(stdout), stderr: retagged(stderr), env });
   // On stderr, so `--json` and pipes get exactly what 12happy prints.
   stderr.write(`${POWERED_BY}\n`);
   return code;
