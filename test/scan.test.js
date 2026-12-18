@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIGNALS, matches } from '../src/signals.js';
 import { STATUS_PAGE, VENDORS } from '../src/vendors.js';
-import { formatText, publicAddress, signupLink, toPosix } from '../src/scan.js';
+import { formatText, printable, publicAddress, scan as scanFolder, signupLink, toPosix } from '../src/scan.js';
 import { offerAllowed, parseArgs } from '../src/cli.js';
 
 const BIN = fileURLToPath(new URL('../bin/12happy.js', import.meta.url));
@@ -230,6 +230,50 @@ test('a .env file is never opened, never shown, and an env_file is not followed'
     // Not just not shown: not opened.
     assert.deepEqual(out.opened.filter((p) => /[\\/]\.env|[\\/]\.git[\\/]|\.key$|\.pem$/.test(p)), []);
     assert.ok(out.opened.some((p) => p.endsWith('package.json')), 'the log sees the files that are opened');
+  }
+});
+
+test('what a file says cannot drive the terminal: no ESC, OSC or BEL reaches the text output', async (t) => {
+  const evil = 'evil\u001b]0;pwned\u0007\u001b[2J\u001b[31m\u009b0m\u0000\u007f';
+  const dir = project({
+    'docker-compose.yml': `services:\n  a:\n    image: ${evil}\n  b:\n    image: tailscale/tailscale\n`,
+    'package.json': JSON.stringify({ dependencies: { [`@stripe/${evil}`]: '1', stripe: '1' } }),
+  }, t);
+  const r = await scan(dir);
+  const control = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/;
+
+  assert.equal(r.code, 0);
+  assert.doesNotMatch(r.stdout, control);
+  assert.doesNotMatch(r.stderr, control);
+  // The words are still there, as plain text; only the characters that act are gone.
+  assert.match(r.stdout, /evil\]0;pwned\[2J\[31m0m in package\.json|@stripe\/evil\]0;pwned/);
+  // JSON escapes them as it always did.
+  const j = await scan(dir, ['--json']);
+  assert.doesNotMatch(j.stdout, control);
+  assert.ok(json(j).services.some((s) => s.evidence.some((e) => e.entry.includes('\u001b'))));
+  // The folder argument in an error message is printed the same way.
+  assert.doesNotMatch((await scan(dir, ['no\u001b[2Jfolder'])).stderr, control);
+  assert.equal(printable('a\u001b[1mb\u0007c\td\ne'), 'a[1mbcde');
+});
+
+test('a very long line cannot make a pattern slow: 200,000 characters of every awkward shape finish in under a second', () => {
+  const big = 200_000;
+  const shapes = {
+    'requirements.txt': [' '.repeat(big), 'a'.repeat(big), `stripe[${'x'.repeat(big)}`, '\n'.repeat(big)],
+    'pyproject.toml': ['[project]\ndependencies = [\n' + ' '.repeat(big) + '#', '[project]\ndependencies = ["a' + 'a'.repeat(big), '[project]\ndependencies = [' + '"a"'.repeat(big / 3), `[${'['.repeat(big)}`, '[project]\n' + ' \t'.repeat(big / 2) + '#'.repeat(10)],
+    'docker-compose.yml': ['image:' + ' '.repeat(big), ' '.repeat(big) + 'image: x', 'Host(' .repeat(big / 5), 'VIRTUAL_HOST' + ' '.repeat(big) + '=', '\n'.repeat(big), 'image: "' + 'a'.repeat(big)],
+    'netlify.toml': ['to' + ' '.repeat(big) + '= "', ' '.repeat(big) + 'to = "https://a.acme.dev"', '\n \t'.repeat(big / 3), 'to = "' + 'h'.repeat(big)],
+  };
+
+  for (const [name, bodies] of Object.entries(shapes)) {
+    for (const body of bodies) {
+      const dir = project({ [name]: body });
+      const start = Date.now();
+      scanFolder(dir);
+      const took = Date.now() - start;
+      rmSync(dir, { recursive: true, force: true });
+      assert.ok(took < 1000, `${name} (${body.slice(0, 20).replace(/\s/g, '_')}...) took ${took} ms`);
+    }
   }
 });
 

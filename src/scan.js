@@ -109,6 +109,16 @@ function readText(full) {
   }
 }
 
+/**
+ * The lines of a text file, none longer than LINE_MAX: a line of a million characters is not a dependency list, and
+ * every pattern below is run on one line at a time, so none can be made to take longer than a line allows.
+ */
+const LINE_MAX = 2048;
+const linesOf = (text) => text.split(/\r?\n/).map((l) => (l.length > LINE_MAX ? l.slice(0, LINE_MAX) : l));
+
+/** For the terminal: whatever a file says, no control character gets through (an ESC would move the cursor, retitle the window). */
+export const printable = (s) => String(s).replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+
 const parseJson = (text) => {
   try {
     const value = JSON.parse(text);
@@ -158,7 +168,7 @@ const pipName = (name) => name.toLowerCase().replace(/[_.]+/g, '-');
 
 function requirementNames(text) {
   const names = [];
-  for (const line of text.split(/\r?\n/)) {
+  for (const line of linesOf(text)) {
     const m = /^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?:$|[<>=!~;@#\s])/.exec(line);
     if (m && !line.trim().startsWith('#')) names.push(m[1]);
   }
@@ -170,12 +180,16 @@ function pyprojectNames(text) {
   const names = [];
   let table = '';
   let inArray = false;
+  // The first word of each quoted string: "supabase[async]>=2" is supabase.
   const addQuoted = (s) => {
-    for (const m of s.matchAll(/["']([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?[^"']*["']/g)) names.push(m[1]);
+    for (const q of s.match(/"[^"]*"|'[^']*'/g) ?? []) {
+      const m = /^[A-Za-z0-9][A-Za-z0-9._-]*/.exec(q.slice(1));
+      if (m) names.push(m[0]);
+    }
   };
 
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/\s+#.*$/, '').trim();
+  for (const raw of linesOf(text)) {
+    const line = raw.replace(/[ \t]#.*$/, '').trim();
     const header = /^\[{1,2}\s*([^\]]+?)\s*\]{1,2}$/.exec(line);
     if (header && !inArray) {
       table = header[1];
@@ -204,7 +218,9 @@ function pyprojectNames(text) {
 /** image: lines of a compose file, as names without a tag or digest. */
 function composeImages(text) {
   const out = [];
-  for (const m of text.matchAll(/^\s*(?:-\s*)?image:\s*["']?([^\s"'#]+)/gm)) {
+  for (const line of linesOf(text)) {
+    const m = /^[ \t]*(?:-[ \t]*)?image:[ \t]*["']?([^\s"'#]+)/.exec(line);
+    if (!m) continue;
     const name = m[1].replace(/@sha256:.*$/, '').replace(/:[A-Za-z0-9_.-]+$/, '');
     if (name && !name.includes('$')) out.push(name);
   }
@@ -289,18 +305,23 @@ export function scan(folder) {
       for (const a of [json.alias].flat()) address(typeof a === 'string' && !a.includes('://') ? `https://${a}` : a, path);
       for (const r of [...(json.redirects ?? []), ...(json.rewrites ?? [])]) address(r?.destination, path);
     } else if (name === 'netlify.toml') {
-      for (const m of text.matchAll(/^\s*to\s*=\s*["'](https?:\/\/[^"']+)["']/gm)) address(m[1], path);
+      for (const line of linesOf(text)) {
+        const m = /^[ \t]*to[ \t]*=[ \t]*["'](https?:\/\/[^"']+)["']/.exec(line);
+        if (m) address(m[1], path);
+      }
     } else {
       // docker-compose.yml, compose.yaml and the like.
       const images = composeImages(text);
       byEcosystem('image', images, path);
       // Pulled from Docker Hub: an image with no registry address of its own.
       for (const image of images) if (!hasRegistry(image)) note('docker-hub', path, image);
-      for (const m of text.matchAll(/Host\(([^)]*)\)/g)) {
-        for (const h of m[1].matchAll(/`([^`]+)`/g)) address(`https://${h[1]}`, path);
-      }
-      for (const m of text.matchAll(/\b(?:VIRTUAL_HOST|LETSENCRYPT_HOST)\b["']?\s*[=:]\s*["']?([^\s"'#]+)/g)) {
-        for (const h of hostList(m[1])) address(h, path);
+      for (const line of linesOf(text)) {
+        for (const m of line.matchAll(/Host\(([^)]*)\)/g)) {
+          for (const h of m[1].matchAll(/`([^`]+)`/g)) address(`https://${h[1]}`, path);
+        }
+        for (const m of line.matchAll(/\b(?:VIRTUAL_HOST|LETSENCRYPT_HOST)\b["']?\s*[=:]\s*["']?([^\s"'#]+)/g)) {
+          for (const h of hostList(m[1])) address(h, path);
+        }
       }
     }
   }
@@ -347,7 +368,7 @@ export function formatText(result, { color = false, offer = false, signup = 'htt
   if (result.addresses.length) {
     lines.push(c.bold(`Public addresses (${result.addresses.length + result.more})`));
     const width = Math.max(...result.addresses.map((a) => a.url.length));
-    for (const a of result.addresses) lines.push(`  ${a.url.padEnd(width)}  ${c.dim(a.files[0])}`);
+    for (const a of result.addresses) lines.push(`  ${a.url.padEnd(width)}  ${c.dim(printable(a.files[0]))}`);
     if (result.more) lines.push(c.dim(`  and ${result.more} more`));
   }
 
@@ -355,8 +376,8 @@ export function formatText(result, { color = false, offer = false, signup = 'htt
     if (lines.length) lines.push('');
     lines.push(c.bold(`Services this project uses that 12happy checks (${result.vendors.length})`));
     for (const v of result.vendors) {
-      lines.push(`  ${v.name}  ${c.dim(v.evidence.map((e) => (e.entry === e.file.split('/').pop() ? e.file : `${e.entry} in ${e.file}`)).join(', '))}`);
-      lines.push(`    ${v.page}`);
+      lines.push(`  ${printable(v.name)}  ${c.dim(v.evidence.map((e) => (e.entry === e.file.split('/').pop() ? printable(e.file) : `${printable(e.entry)} in ${printable(e.file)}`)).join(', '))}`);
+      lines.push(`    ${printable(v.page)}`);
     }
     lines.push('', 'Open a page to get an email when that service goes down.');
   }
@@ -373,7 +394,7 @@ export function formatText(result, { color = false, offer = false, signup = 'htt
 
 /** The fixed shape for scripts. `schema` changes only when a field is removed or changes its meaning. */
 export function formatJson(result, { scanned = '.' } = {}) {
-  return JSON.stringify(
+  const text = JSON.stringify(
     {
       schema: SCHEMA,
       scanned: toPosix(scanned),
@@ -388,4 +409,6 @@ export function formatJson(result, { scanned = '.' } = {}) {
     null,
     2,
   );
+  // JSON.stringify escapes up to U+001F; DEL and the C1 controls (U+009B is a terminal's own CSI) it leaves as they are.
+  return text.replace(/[\x7F-\x9F]/g, (c) => `\\u00${c.charCodeAt(0).toString(16)}`);
 }

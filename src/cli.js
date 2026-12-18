@@ -13,7 +13,7 @@
  * even with nothing found, 2 for a usage error.
  */
 import { readFileSync, statSync } from 'node:fs';
-import { formatJson as scanJson, formatText as scanText, scan } from './scan.js';
+import { formatJson as scanJson, formatText as scanText, printable, scan } from './scan.js';
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const API = (process.env.TWELVEHAPPY_API || 'https://be.12hpy.com/v1').replace(/\/$/, '');
@@ -247,7 +247,7 @@ function runScan(opts, { stdout, stderr, env }) {
   try {
     if (!statSync(folder).isDirectory()) throw new Error('not a folder');
   } catch {
-    stderr.write(`Cannot read "${folder}" as a folder. Try: 12happy scan\n`);
+    stderr.write(`Cannot read "${printable(folder)}" as a folder. Try: 12happy scan\n`);
     return 2;
   }
   const result = scan(folder);
