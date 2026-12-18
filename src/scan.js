@@ -190,9 +190,9 @@ function pyprojectNames(text) {
 
   for (const raw of linesOf(text)) {
     const line = raw.replace(/[ \t]#.*$/, '').trim();
-    const header = /^\[{1,2}\s*([^\]]+?)\s*\]{1,2}$/.exec(line);
+    const header = /^\[{1,2}([^\]]*)\]{1,2}$/.exec(line);
     if (header && !inArray) {
-      table = header[1];
+      table = header[1].trim();
       continue;
     }
     const poetry = /^tool\.poetry\.(?:dev-)?dependencies$|^tool\.poetry\.group\.[^.]+\.dependencies$/.test(table);

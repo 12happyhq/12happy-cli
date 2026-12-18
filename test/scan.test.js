@@ -260,7 +260,7 @@ test('a very long line cannot make a pattern slow: 200,000 characters of every a
   const big = 200_000;
   const shapes = {
     'requirements.txt': [' '.repeat(big), 'a'.repeat(big), `stripe[${'x'.repeat(big)}`, '\n'.repeat(big)],
-    'pyproject.toml': ['[project]\ndependencies = [\n' + ' '.repeat(big) + '#', '[project]\ndependencies = ["a' + 'a'.repeat(big), '[project]\ndependencies = [' + '"a"'.repeat(big / 3), `[${'['.repeat(big)}`, '[project]\n' + ' \t'.repeat(big / 2) + '#'.repeat(10)],
+    'pyproject.toml': ['[project]\ndependencies = [\n' + ' '.repeat(big) + '#', '[project]\ndependencies = ["a' + 'a'.repeat(big), '[project]\ndependencies = [' + '"a"'.repeat(big / 3), `[${'['.repeat(big)}`, '[[' + ' '.repeat(2040) + 'x', ('[[' + ' '.repeat(2040) + 'x\n').repeat(500), '[[' + ' '.repeat(big) + 'x', '[project]\n' + ' \t'.repeat(big / 2) + '#'.repeat(10)],
     'docker-compose.yml': ['image:' + ' '.repeat(big), ' '.repeat(big) + 'image: x', 'Host(' .repeat(big / 5), 'VIRTUAL_HOST' + ' '.repeat(big) + '=', '\n'.repeat(big), 'image: "' + 'a'.repeat(big)],
     'netlify.toml': ['to' + ' '.repeat(big) + '= "', ' '.repeat(big) + 'to = "https://a.acme.dev"', '\n \t'.repeat(big / 3), 'to = "' + 'h'.repeat(big)],
   };
