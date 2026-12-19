@@ -1,5 +1,6 @@
 /*
  * npx 12happy check <url>
+ * npx 12happy scan [folder]   (src/scan.js: offline, no request of any kind)
  *
  * Runs 12happy's free, no-account check of a URL from every location at once
  * (the same check as https://www.12hpy.com/tools/website-down-checker) and
@@ -7,10 +8,12 @@
  * thing sent is the URL, to the 12happy API, with a User-Agent that names this
  * tool and its version.
  *
- * Exit codes: 0 every location got an answer, 1 at least one did not, 2 a usage
- * error, a limit, or the API could not be reached.
+ * Exit codes of check: 0 every location got an answer, 1 at least one did not, 2
+ * a usage error, a limit, or the API could not be reached. Of scan: 0 when it ran,
+ * even with nothing found, 2 for a usage error.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import { formatJson as scanJson, formatText as scanText, printable, scan } from './scan.js';
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const API = (process.env.TWELVEHAPPY_API || 'https://be.12hpy.com/v1').replace(/\/$/, '');
@@ -24,8 +27,12 @@ const WAIT_MS = Number(process.env.TWELVEHAPPY_WAIT_MS) || 20_000;
 const POLL_MS = Number(process.env.TWELVEHAPPY_POLL_MS) || 1_000;
 
 const HELP = `Usage: 12happy check <url> [options]
+       12happy scan [folder] [options]
 
-Checks a URL from every 12happy location at once and prints what each got.
+check  Checks a URL from every 12happy location at once and prints what each got.
+scan   Reads the project files in a folder (default: here), to depth 2, and lists the public
+       addresses it found and the services the project uses that 12happy checks, each with
+       its page on 12hpy.com. It makes no request of any kind, and never reads a .env file.
 
 Options:
   --json        Print the result as JSON (for scripts)
@@ -33,12 +40,14 @@ Options:
   -h, --help    Show this help
   -v, --version Show the version
 
-Exit codes: 0 every location got an answer, 1 at least one did not,
-2 usage error, rate limit or no connection to the API.
+Exit codes: check: 0 every location got an answer, 1 at least one did not,
+2 usage error, rate limit or no connection to the API. scan: 0 when it ran, 2 usage error.
 
 Examples:
   npx 12happy check example.com
   npx 12happy check https://api.example.com/health --json
+  npx 12happy scan
+  npx 12happy scan ./my-project --json
 `;
 
 export class CliError extends Error {
@@ -62,7 +71,7 @@ export function parseArgs(argv) {
   }
   out.command = rest[0] ?? null;
   out.url = rest[1] ?? null;
-  if (rest.length > 2) throw new CliError('Check one URL at a time. See 12happy --help.');
+  if (rest.length > 2) throw new CliError(out.command === 'scan' ? 'Scan one folder at a time. See 12happy --help.' : 'Check one URL at a time. See 12happy --help.');
   return out;
 }
 
@@ -232,6 +241,21 @@ export function offerAllowed(opts, env = process.env, stdout = process.stdout) {
   return opts.offer && !opts.json && Boolean(stdout.isTTY) && !env.CI;
 }
 
+/** scan: the project files of a folder, read here and nowhere else. No request is made. */
+function runScan(opts, { stdout, stderr, env }) {
+  const folder = opts.url ?? '.';
+  try {
+    if (!statSync(folder).isDirectory()) throw new Error('not a folder');
+  } catch {
+    stderr.write(`Cannot read "${printable(folder)}" as a folder. Try: 12happy scan\n`);
+    return 2;
+  }
+  const result = scan(folder);
+  const color = Boolean(stdout.isTTY) && !env.NO_COLOR && !opts.json;
+  stdout.write(`${opts.json ? scanJson(result, { scanned: folder }) : scanText(result, { color, offer: offerAllowed(opts, env, stdout), signup: SIGNUP })}\n`);
+  return 0;
+}
+
 export async function main(argv, { stdout = process.stdout, stderr = process.stderr, env = process.env } = {}) {
   let opts;
   try {
@@ -248,8 +272,9 @@ export async function main(argv, { stdout = process.stdout, stderr = process.std
     (opts.help ? stdout : stderr).write(HELP);
     return opts.help ? 0 : 2;
   }
+  if (opts.command === 'scan') return runScan(opts, { stdout, stderr, env });
   if (opts.command !== 'check') {
-    stderr.write(`Unknown command "${opts.command}". Try: 12happy check example.com\n`);
+    stderr.write(`Unknown command "${opts.command}". Try: 12happy check example.com or 12happy scan\n`);
     return 2;
   }
   if (!opts.url) {

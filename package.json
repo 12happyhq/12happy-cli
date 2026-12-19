@@ -1,7 +1,7 @@
 {
   "name": "12happy",
-  "version": "0.1.2",
-  "description": "Is it down? Website down checker and uptime check CLI: test any URL from 3 locations (status, response time, SSL days left). npx 12happy check example.com",
+  "version": "0.2.0",
+  "description": "Is it down? Website down checker and uptime check CLI: test any URL from 3 locations (status, response time, SSL days left). npx 12happy check example.com. npx 12happy scan lists a project's public addresses and the services it depends on, offline.",
   "keywords": [
     "is-it-down",
     "website-down",
@@ -50,6 +50,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test test/cli.test.js"
+    "test": "node --test test/cli.test.js test/scan.test.js",
+    "vendors:sync": "node scripts/vendors-sync.mjs"
   }
 }
