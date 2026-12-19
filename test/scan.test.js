@@ -402,7 +402,7 @@ test('the offer follows check\'s rule: a terminal, no CI, no --json, no --no-off
 
 test('scan takes a folder, and a folder that is not one is a usage error', async (t) => {
   const dir = project({ 'package.json': JSON.stringify({ dependencies: { stripe: '1' } }) }, t);
-  const here = await scan(join(dir, '..'), [dir.split(/[\\/]/).pop(), '--json']);
+  const here = await scan(dir, [dir.split(/[\\/]/).pop(), '--json'], {}, join(dir, '..'));
   const missing = await scan(dir, ['no-such-folder']);
   const file = await scan(dir, ['package.json']);
   const two = await scan(dir, ['a', 'b']);
