@@ -26,9 +26,11 @@ for (const k of ['lookup', 'resolve', 'resolve4', 'resolve6']) dns.promises[k] =
 const fs = require('node:fs');
 const log = process.env.SCAN_OPEN_LOG;
 if (log) {
-  const append = fs.appendFileSync.bind(fs);
+  // Opened once, before the patches, and written with writeSync (unpatched): on Node 18 appendFileSync goes through
+  // the patched openSync, which would note its own write forever.
+  const fd = fs.openSync(log, 'a');
   const note = (p) => {
-    if (typeof p === 'string' || p instanceof URL || Buffer.isBuffer(p)) append(log, `${String(p instanceof URL ? p.pathname : p)}\n`);
+    if (typeof p === 'string' || p instanceof URL || Buffer.isBuffer(p)) fs.writeSync(fd, `${String(p instanceof URL ? p.pathname : p)}\n`);
   };
   for (const name of ['readFileSync', 'openSync', 'createReadStream', 'readFile', 'open']) {
     const original = fs[name];
