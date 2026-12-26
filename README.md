@@ -38,16 +38,25 @@ For each location it prints whether the site answered, the HTTP status and the r
 | 1 | It is not up from at least one location: no answer, or an error page such as a 503 |
 | 2 | The check could not run: a usage error, a rate limit, or no connection to the 12happy API |
 
-So it works as a smoke test after a deploy:
+`npx` also exits with 1 when it can't run the CLI at all, for example when the npm registry doesn't answer. In a deploy, read the result instead of the exit code, so that a problem at npm doesn't look like your site being down. As a GitHub Actions step:
+
+```yaml
+- name: Check the site is up
+  shell: bash
+  run: |
+    result=$(npx -y 12happy check https://staging.example.com/health --json) || true
+    echo "$result"
+    case $result in
+      *'"ok": true'*) ;;
+      *'"ok": false'*) exit 1 ;;
+      *) echo "::warning::The check couldn't run, so the site wasn't checked" ;;
+    esac
+```
+
+The job fails when the site is not up from every location. When the check or npm couldn't run, it warns and carries on. To stop the deploy in that case too, one line is enough:
 
 ```
-npx 12happy check https://staging.example.com/health --no-offer || exit 1
-```
-
-That also stops when the check could not run. To stop only when the site is not up:
-
-```
-npx 12happy check https://staging.example.com/health --no-offer || [ $? -ne 1 ] || exit 1
+npx -y 12happy check https://staging.example.com/health --no-offer || exit 1
 ```
 
 ### JSON
