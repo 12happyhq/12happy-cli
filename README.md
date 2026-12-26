@@ -104,6 +104,31 @@ Watch shop.acme.dev, api.acme.dev free, with email alerts: create an account at 
 
 Exit code: 0 when the scan ran, even with nothing found; 2 for a usage error, such as a folder that does not exist.
 
+## Use it from an AI coding tool
+
+[`skills/site-check`](skills/site-check/SKILL.md) is a skill in the open [Agent Skills](https://agentskills.io) format. It teaches a coding agent to run `npx 12happy check` after a deploy, or when you ask "is my site up?", and to explain the result. It needs no account and no API key, and it checks one address at a time, never a list or a loop.
+
+Claude Code:
+
+```
+claude plugin marketplace add 12happyhq/12happy-cli
+claude plugin install 12happy@12happy
+```
+
+Gemini CLI:
+
+```
+gemini extensions install https://github.com/12happyhq/12happy-cli
+```
+
+Cursor, Codex, Antigravity, GitHub Copilot and others, with the [skills](https://github.com/vercel-labs/skills) installer (Node.js 22.20 or newer):
+
+```
+npx skills add 12happyhq/12happy-cli
+```
+
+Or copy the `skills/site-check` folder to where your tool reads skills, often `.agents/skills/` in the project.
+
 ## Limits
 
 The checks are free and shared, so the API limits how many one address and one site can run, and the CLI has a pool of its own so it never takes the website's. When you reach a limit the CLI says how long to wait and exits with 2. The same URL checked by anyone in the last 90 seconds is answered from that check.
