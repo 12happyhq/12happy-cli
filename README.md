@@ -34,14 +34,20 @@ For each location it prints whether the site answered, the HTTP status and the r
 
 | Code | Meaning |
 | ---- | ------- |
-| 0 | Every location got an answer |
-| 1 | At least one location did not |
-| 2 | Usage error, a rate limit, or no connection to the 12happy API |
+| 0 | The site is up from every location |
+| 1 | It is not up from at least one location: no answer, or an error page such as a 503 |
+| 2 | The check could not run: a usage error, a rate limit, or no connection to the 12happy API |
 
 So it works as a smoke test after a deploy:
 
 ```
 npx 12happy check https://staging.example.com/health --no-offer || exit 1
+```
+
+That also stops when the check could not run. To stop only when the site is not up:
+
+```
+npx 12happy check https://staging.example.com/health --no-offer || [ $? -ne 1 ] || exit 1
 ```
 
 ### JSON
