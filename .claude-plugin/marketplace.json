@@ -1,0 +1,21 @@
+{
+  "name": "12happy",
+  "description": "Check a site from several locations, from your coding agent",
+  "owner": {
+    "name": "12happy"
+  },
+  "plugins": [
+    {
+      "name": "12happy",
+      "source": "./skills/site-check",
+      "description": "Check whether a site or API is up from several locations after a deploy, with status, response time and SSL days left. No account, no API key.",
+      "author": {
+        "name": "12happy"
+      },
+      "homepage": "https://github.com/12happyhq/12happy-cli#use-it-from-an-ai-coding-tool",
+      "repository": "https://github.com/12happyhq/12happy-cli",
+      "license": "MIT",
+      "keywords": ["uptime", "website-monitoring", "is-it-down", "deploy", "ssl"]
+    }
+  ]
+}

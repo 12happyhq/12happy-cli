@@ -50,7 +50,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test test/cli.test.js test/scan.test.js",
+    "test": "node --test test/cli.test.js test/scan.test.js test/skill.test.js",
     "vendors:sync": "node scripts/vendors-sync.mjs"
   }
 }

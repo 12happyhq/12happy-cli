@@ -1,0 +1,5 @@
+{
+  "name": "12happy",
+  "version": "1.0.0",
+  "description": "Check whether a site or API is up from several locations after a deploy, with status, response time and SSL days left. No account, no API key."
+}
