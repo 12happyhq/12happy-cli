@@ -127,7 +127,7 @@ claude plugin install 12happy@12happy
 Gemini CLI:
 
 ```
-gemini extensions install https://github.com/12happyhq/12happy-cli
+gemini extensions install https://github.com/12happyhq/12happy-cli --ref main
 ```
 
 Cursor, Codex, Antigravity, GitHub Copilot and others, with the [skills](https://github.com/vercel-labs/skills) installer (Node.js 22.20 or newer):
