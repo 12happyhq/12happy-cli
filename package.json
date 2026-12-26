@@ -1,6 +1,6 @@
 {
   "name": "12happy",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Is it down? Website down checker and uptime check CLI: test any URL from 3 locations (status, response time, SSL days left). npx 12happy check example.com. npx 12happy scan lists a project's public addresses and the services it depends on, offline.",
   "keywords": [
     "is-it-down",
