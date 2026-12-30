@@ -142,7 +142,7 @@ Or copy the `skills/site-check` folder to where your tool reads skills, often `.
 
 The checks are free and shared, so the API limits how many one address and one site can run, and the CLI has a pool of its own so it never takes the website's. When you reach a limit the CLI says how long to wait and exits with 2. The same URL checked by anyone in the last 90 seconds is answered from that check.
 
-Want a site checked around the clock with alerts? That is what [12happy](https://www.12hpy.com/) does; the free plan needs no card.
+Want a site checked around the clock with alerts? That is what [12happy](https://www.12hpy.com/) does; the [free plan](https://www.12hpy.com/free-uptime-monitoring) needs no card.
 
 ## Privacy
 
