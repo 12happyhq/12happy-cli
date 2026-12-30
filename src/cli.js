@@ -8,9 +8,10 @@
  * thing sent is the URL, to the 12happy API, with a User-Agent that names this
  * tool and its version.
  *
- * Exit codes of check: 0 every location got an answer, 1 at least one did not, 2
- * a usage error, a limit, or the API could not be reached. Of scan: 0 when it ran,
- * even with nothing found, 2 for a usage error.
+ * Exit codes of check: 0 the site is up from every location, 1 it is not up from at
+ * least one (no answer, or an error page such as a 503), 2 a usage error, a limit, or
+ * the API could not be reached. Of scan: 0 when it ran, even with nothing found, 2 for
+ * a usage error.
  */
 import { readFileSync, statSync } from 'node:fs';
 import { formatJson as scanJson, formatText as scanText, printable, scan } from './scan.js';
@@ -40,8 +41,12 @@ Options:
   -h, --help    Show this help
   -v, --version Show the version
 
-Exit codes: check: 0 every location got an answer, 1 at least one did not,
-2 usage error, rate limit or no connection to the API. scan: 0 when it ran, 2 usage error.
+Exit codes of check:
+  0  The site is up from every location
+  1  It isn't up from at least one location: no answer, or an error page such as a 503
+  2  The check couldn't run: a usage error, a rate limit, or no connection to the 12happy API
+
+Exit codes of scan: 0 when it ran, even with nothing found; 2 for a usage error.
 
 Examples:
   npx 12happy check example.com

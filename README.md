@@ -130,7 +130,7 @@ Gemini CLI:
 gemini extensions install https://github.com/12happyhq/12happy-cli --ref main
 ```
 
-Cursor, Codex, Antigravity, GitHub Copilot and others, with the [skills](https://github.com/vercel-labs/skills) installer (Node.js 22.20 or newer):
+Grok Build (formerly Cursor), Codex, Antigravity, GitHub Copilot and others, with the [skills](https://github.com/vercel-labs/skills) installer (Node.js 22.20 or newer):
 
 ```
 npx skills add 12happyhq/12happy-cli
