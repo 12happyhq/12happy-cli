@@ -56,8 +56,10 @@ Options:
   -h, --help    Show this help
   -v, --version Show the version
 
-Exit codes: 0 every location got an answer, 1 at least one did not,
-2 usage error, rate limit or no connection to the API.
+Exit codes:
+  0  The site is up from every location
+  1  It isn't up from at least one location: no answer, or an error page such as a 503
+  2  The check couldn't run: a usage error, a rate limit, or no connection to the 12happy API
 
 Examples:
   npx ${OWN.name} example.com

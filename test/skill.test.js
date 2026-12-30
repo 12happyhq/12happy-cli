@@ -33,6 +33,7 @@ test('both manifests install the same skill folder', () => {
   const gemini = JSON.parse(read('gemini-extension.json')); // loads skills/ at the root by itself
   const [plugin] = JSON.parse(read('.claude-plugin/marketplace.json')).plugins;
   assert.equal(gemini.name, '12happy');
+  assert.equal(gemini.version, JSON.parse(read('package.json')).version); // Gemini CLI installs the GitHub release, so they move together
   assert.equal(plugin.name, '12happy');
   assert.equal(plugin.source, `./skills/${NAME}`);
 });

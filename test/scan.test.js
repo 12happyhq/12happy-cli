@@ -421,8 +421,8 @@ test('parseArgs keeps check\'s own wording for check', () => {
   assert.equal(parseArgs(['scan', 'dir']).command, 'scan');
 });
 
-test('the version is 0.2.0 and --help names scan', async () => {
-  assert.equal(VERSION, '0.2.0');
+test('the version is 0.2.1 and --help names scan', async () => {
+  assert.equal(VERSION, '0.2.1');
   const r = await new Promise((resolve) => {
     const child = spawn(process.execPath, [BIN, '--help'], { env: { PATH: process.env.PATH } });
     let stdout = '';
